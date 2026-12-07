@@ -14,6 +14,23 @@ function asset(string $path): string {
     return is_file($file) ? $path . '?v=' . filemtime($file) : $path;
 }
 
+/**
+ * Gemeinsame Kopfzeilen für Icons und die Home-Bildschirm-App (PWA).
+ */
+function appHeadTags(): string {
+    return '<link rel="icon" href="/favicon/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="/favicon/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="' . h(APP_NAME) . '">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#181c22" media="(prefers-color-scheme: dark)">
+';
+}
+
 function renderHeader(string $title, string $active = ''): void {
     $u = currentUser();
     ?>
@@ -23,9 +40,7 @@ function renderHeader(string $title, string $active = ''): void {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= h($title) ?> – <?= h(APP_NAME) ?></title>
-    <link rel="icon" href="/favicon/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
-    <link rel="apple-touch-icon" href="/favicon/apple-touch-icon.png">
+    <?= appHeadTags() ?>
     <script>(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}})();</script>
     <link rel="stylesheet" href="<?= h(asset('/assets/style.css')) ?>">
 </head>
@@ -44,6 +59,7 @@ function renderHeader(string $title, string $active = ''): void {
         <?php endif; ?>
     </nav>
     <div class="user">
+        <button type="button" id="app-reload" class="theme-toggle app-reload" title="Seite neu laden" hidden>Neu laden</button>
         <button type="button" id="theme-toggle" class="theme-toggle" title="Theme wechseln">Theme</button>
         <a href="/account.php" class="account<?= $active === 'account' ? ' active' : '' ?>" title="Mein Konto"><?= h($u['username'] ?? '') ?></a>
         <a href="/logout.php" class="logout">Abmelden</a>

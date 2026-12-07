@@ -37,9 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Login – <?= h(APP_NAME) ?></title>
-    <link rel="icon" href="/favicon/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon/favicon.ico" sizes="any">
-    <link rel="apple-touch-icon" href="/favicon/apple-touch-icon.png">
+    <?= appHeadTags() ?>
     <script>(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}})();</script>
     <link rel="stylesheet" href="<?= h(asset('/assets/style.css')) ?>">
 </head>

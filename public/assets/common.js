@@ -208,7 +208,52 @@ window.ZE = (function () {
         });
     }
 
-    function init() { addTodayButtons(); addComboboxes(); }
+    // Home-Bildschirm-App (iPhone/Android): ohne Adressleiste fehlt der
+    // Neu-laden-Knopf, und beim Zurückwechseln zeigt iOS oft eine alte Kopie
+    // der Seite. Deshalb: eigener Knopf, und nach längerer Pause neu laden.
+    function isStandalone() {
+        return window.navigator.standalone === true ||
+            (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    }
+
+    let formDirty = false;
+    document.addEventListener('input', (ev) => {
+        if (ev.target.closest && ev.target.closest('form')) formDirty = true;
+    }, true);
+    document.addEventListener('submit', () => { formDirty = false; }, true);
+
+    function canAutoReload() {
+        const el = document.activeElement;
+        const typing = el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+        return !formDirty && !typing;
+    }
+
+    // Aus dem Zurück-Cache wiederhergestellte Seite: immer frisch laden.
+    window.addEventListener('pageshow', (ev) => {
+        if (ev.persisted && canAutoReload()) location.reload();
+    });
+
+    function setupApp() {
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
+        }
+        if (!isStandalone()) return;
+        const btn = document.getElementById('app-reload');
+        if (btn) {
+            btn.hidden = false;
+            btn.addEventListener('click', () => location.reload());
+        }
+        let hiddenAt = 0;
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                hiddenAt = Date.now();
+            } else if (hiddenAt && Date.now() - hiddenAt > 60 * 1000 && canAutoReload()) {
+                location.reload();
+            }
+        });
+    }
+
+    function init() { addTodayButtons(); addComboboxes(); setupApp(); }
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
     } else {
