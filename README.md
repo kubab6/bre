@@ -8,6 +8,8 @@ Schlankes Zeiterfassungs-Tool in PHP (ohne Framework) mit SQLite-Datenbank und e
 - **Letzte 7 Tage** direkt sichtbar, Zeiten inline editier- und löschbar
 - **Arbeitszeit nachtragen** ohne Stoppuhr (Start + Ende)
 - **Aufträge** mit eigener Stoppuhr (mehrere gleichzeitig möglich), Kunde als Eingabefeld mit Vorschlägen (neue Namen werden automatisch als Kunde angelegt), Art (Fernwartung, Vor-Ort, Werkstatt), Auftragsname und Notiz; filterbar nach Kunde und Monat, sortierbar nach Datum oder Kunde; Häkchen „Abgerechnet“
+- **Planer** mit mehreren Tabs je Benutzer, jeder Tab wahlweise **To-do-Liste** (abhaken, Erledigte ausklappen/löschen) oder **Kanban-Board** (Spalten frei benennbar, verschieben, löschen; letzte Spalte = erledigt). Einträge per Drag & Drop sortieren und verschieben (Maus: ganze Karte, Touch: am Griff ⠿), Notiz, Fälligkeitsdatum und Erinnerungszeit
+- **Push-Erinnerungen** für den Planer (Web Push, auch iPhone-Home-Bildschirm-App ab iOS 16.4), ohne externe Bibliothek (nur PHP-Erweiterungen `openssl` und `curl`); braucht einen Cronjob, siehe unten
 - **Kunden** mit Kundennummer, Adresse, Kontakt und Notiz; Monatsübersicht je Kunde mit Aufträgen und Material
 - **Material je Kunde** (Datum, Bezeichnung, Menge, Einheit, Einkaufspreis, Notiz, abgerechnet), erfassbar unter Aufträge und auf der Kundenseite
 - **PDF-Leistungsnachweis** je Kunde und Monat mit Aufträgen, Summen je Art und Material (ohne externe Bibliothek), als Variante für den Kunden oder intern mit Einkaufspreisen; mit „Alle Kunden“ eine interne Monatsübersicht aller Aufträge und des Materials mit Summen je Kunde
@@ -68,6 +70,14 @@ Beim ersten Aufruf erscheint die Erst-Einrichtung — dort den Admin-Account anl
 3. Seite aufrufen. Die Datenbank wird beim ersten Aufruf automatisch umgestellt. Vorher legt die App selbst eine Sicherung unter `data/backups/app-v<alte Version>-<Datum>.sqlite` an. Die Umstellung läuft in einer Transaktion: Schlägt sie fehl, bleibt die Datenbank unverändert.
 
 Falls nach einem Update die Erst-Einrichtung erscheint, wurde `data/app.sqlite` beim Hochladen ersetzt oder gelöscht: nichts eingeben, sondern die gesicherte Datei zurück nach `data/app.sqlite` kopieren.
+
+## Push-Erinnerungen (Planer)
+
+- Jedes Gerät wird auf der Planer-Seite unter „Push-Erinnerungen“ einzeln aktiviert. Auf dem iPhone/iPad geht das nur in der Home-Bildschirm-App (Safari → Teilen → „Zum Home-Bildschirm“, iOS 16.4+), und die Seite muss per HTTPS laufen.
+- Die Schlüssel (VAPID) erzeugt die App selbst und speichert sie in der Datenbank. Wird `data/app.sqlite` ersetzt, müssen die Geräte neu aktiviert werden.
+- Erinnerungen verschickt ein Cronjob, der jede Minute laufen sollte (Befehl und URL stehen unter Verwaltung → Push-Erinnerungen, nur für Admins):
+  - `* * * * * php /pfad/zur/app/includes/cron_reminders.php`, oder
+  - Aufruf von `https://…/cron.php?key=<Schlüssel>` über den URL-Cronjob des Hosters.
 
 ## Deployment (Apache / Nginx)
 

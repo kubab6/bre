@@ -30,3 +30,36 @@ self.addEventListener('fetch', (event) => {
         fetch(req).catch(() => caches.match(OFFLINE_URL).then((r) => r || Response.error()))
     );
 });
+
+// Push-Erinnerungen aus dem Planer. Jede Nachricht muss sichtbar angezeigt
+// werden (iOS beendet sonst das Abo).
+self.addEventListener('push', (event) => {
+    let d = {};
+    try {
+        d = event.data ? event.data.json() : {};
+    } catch (_) {
+        d = { body: event.data ? event.data.text() : '' };
+    }
+    event.waitUntil(self.registration.showNotification(d.title || 'Zeiterfassung', {
+        body: d.body || '',
+        tag: d.tag || undefined,
+        icon: '/favicon/apple-touch-icon.png',
+        data: { url: d.url || '/planner.php' },
+    }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const url = new URL((event.notification.data && event.notification.data.url) || '/planner.php', self.location.origin).href;
+    event.waitUntil((async () => {
+        const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        for (const c of list) {
+            try {
+                await c.focus();
+                if ('navigate' in c) await c.navigate(url);
+                return;
+            } catch (_) { /* nächstes Fenster oder neues öffnen */ }
+        }
+        await self.clients.openWindow(url);
+    })());
+});
