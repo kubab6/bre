@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 
 function db(): PDO {
     static $pdo = null;
@@ -85,6 +85,7 @@ function initSchema(PDO $pdo): void {
     ");
     createV3Tables($pdo);
     createV5Tables($pdo);
+    createV8Tables($pdo);
     $pdo->exec('PRAGMA user_version = ' . SCHEMA_VERSION);
 }
 
@@ -169,6 +170,13 @@ function migrate(PDO $pdo): void {
         addColumnIfMissing($pdo, 'job_entries', 'travel', "TEXT NOT NULL DEFAULT ''");
         $pdo->exec('PRAGMA user_version = 7');
     }
+
+    if ($version < 8) {
+        // Planer (Tabs mit Kanban-Board oder To-do-Liste) und Push-Abos.
+        // Nur neue Tabellen, bestehende Daten bleiben unverändert.
+        createV8Tables($pdo);
+        $pdo->exec('PRAGMA user_version = 8');
+    }
 }
 
 function addColumnIfMissing(PDO $pdo, string $table, string $column, string $definition): void {
@@ -221,6 +229,54 @@ function createV5Tables(PDO $pdo): void {
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
         CREATE INDEX IF NOT EXISTS idx_material_customer ON materials(customer_id, used_on);
+    ");
+}
+
+function createV8Tables(PDO $pdo): void {
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS planner_boards (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL DEFAULT 'list',
+            position INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_planner_boards_user ON planner_boards(user_id, position);
+        CREATE TABLE IF NOT EXISTS planner_columns (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            board_id INTEGER NOT NULL REFERENCES planner_boards(id) ON DELETE CASCADE,
+            name TEXT NOT NULL,
+            position INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS idx_planner_columns_board ON planner_columns(board_id, position);
+        CREATE TABLE IF NOT EXISTS planner_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            board_id INTEGER NOT NULL REFERENCES planner_boards(id) ON DELETE CASCADE,
+            column_id INTEGER REFERENCES planner_columns(id) ON DELETE CASCADE,
+            title TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            is_done INTEGER NOT NULL DEFAULT 0,
+            due_date TEXT,
+            remind_at TEXT,
+            reminded_at TEXT,
+            position INTEGER NOT NULL DEFAULT 0,
+            done_at TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_planner_items_board ON planner_items(board_id, column_id, position);
+        CREATE INDEX IF NOT EXISTS idx_planner_items_remind ON planner_items(remind_at) WHERE reminded_at IS NULL;
+        CREATE TABLE IF NOT EXISTS push_subscriptions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            endpoint TEXT NOT NULL UNIQUE,
+            p256dh TEXT NOT NULL,
+            auth TEXT NOT NULL,
+            user_agent TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            last_success_at TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_push_user ON push_subscriptions(user_id);
     ");
 }
 

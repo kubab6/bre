@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/layout.php';
+require_once __DIR__ . '/../includes/planner.php';
 
 $me = requireManager();
 $meIsAdmin = isAdmin($me);
@@ -50,6 +51,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $msg = 'Benutzer „' . $u . '“ angelegt.';
             } catch (PDOException $e) {
                 $err = 'Benutzername bereits vergeben.';
+            }
+        }
+    } elseif ($action === 'update_push' || $action === 'regen_cron_key') {
+        if (!$meIsAdmin) {
+            $err = 'Nur Admins dürfen die Push-Einstellungen ändern.';
+        } elseif ($action === 'regen_cron_key') {
+            setSetting('cron_key', bin2hex(random_bytes(16)));
+            $msg = 'Neuer Cron-Schlüssel erzeugt. Die URL im Cronjob anpassen.';
+        } else {
+            $contact = postStr('push_contact');
+            if ($contact !== '' && !preg_match('#^(https://\S+|mailto:\S+@\S+|[^\s@]+@[^\s@]+)$#', $contact)) {
+                $err = 'Kontakt muss eine E-Mail-Adresse oder https-Adresse sein.';
+            } else {
+                setSetting('push_contact', $contact);
+                $msg = 'Push-Einstellungen gespeichert.';
             }
         }
     } elseif ($action === 'update_footer') {
@@ -249,6 +265,36 @@ renderHeader('Verwaltung', 'admin');
         </label>
         <p class="hint">Der Footer erscheint auf allen Seiten, auch auf der Login-Seite.</p>
         <button type="submit" class="primary">Speichern</button>
+    </form>
+</section>
+
+<section class="card" id="push">
+    <h2>Push-Erinnerungen (Planer)</h2>
+    <?php
+    $lastRun = setting('reminder_last_run');
+    $lastErr = setting('reminder_last_error');
+    $subCount = (int)db()->query('SELECT COUNT(*) FROM push_subscriptions')->fetchColumn();
+    $cronUrl = (setting('app_url') ?: ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'example.de'))) . '/cron.php?key=' . cronKey();
+    ?>
+    <?php if (!webPushAvailable()): ?>
+        <p class="error">Auf dem Server fehlt die PHP-Erweiterung <code>openssl</code> oder <code>curl</code>. Ohne sie können keine Push-Mitteilungen gesendet werden.</p>
+    <?php endif; ?>
+    <p>Damit Erinnerungen pünktlich kommen, muss auf dem Server jede Minute der Erinnerungsdienst laufen. Eine der beiden Varianten als Cronjob einrichten (beim Hoster meist unter „Cronjobs“ oder „Geplante Aufgaben“):</p>
+    <p class="hint">Kommandozeile (bevorzugt):</p>
+    <pre class="code">* * * * * php <?= h(realpath(__DIR__ . '/../includes/cron_reminders.php') ?: 'includes/cron_reminders.php') ?></pre>
+    <p class="hint">Oder per URL-Aufruf (wenn der Hoster nur URLs aufrufen kann):</p>
+    <pre class="code"><?= h($cronUrl) ?></pre>
+    <p class="hint">Letzter Lauf: <?= $lastRun !== '' ? h(date('d.m.Y H:i:s', strtotime($lastRun))) : 'noch nie' ?> · Registrierte Geräte: <?= $subCount ?><?= $lastErr !== '' ? ' · Letzter Fehler: ' . h($lastErr) : '' ?></p>
+    <form method="post" class="inline-form">
+        <?= csrfField() ?>
+        <input type="hidden" name="action" value="update_push">
+        <label>Kontakt für Push-Dienste (E-Mail, optional)<input type="text" name="push_contact" maxlength="200" value="<?= h(setting('push_contact')) ?>" placeholder="<?= h(setting('app_url') ?: 'name@firma.de') ?>"></label>
+        <button type="submit" class="primary">Speichern</button>
+    </form>
+    <form method="post" class="inline-form" style="margin-top:8px" onsubmit="return confirm('Neuen Schlüssel erzeugen? Die bisherige Cron-URL funktioniert dann nicht mehr.')">
+        <?= csrfField() ?>
+        <input type="hidden" name="action" value="regen_cron_key">
+        <button type="submit">Neuen Cron-Schlüssel erzeugen</button>
     </form>
 </section>
 <?php endif; ?>
