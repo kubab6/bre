@@ -29,6 +29,13 @@ if (session_status() === PHP_SESSION_NONE) {
         'samesite' => 'Lax',
     ]);
     session_start();
+    // Seiten sind immer dynamisch: nie zwischenspeichern (Browser, iPhone-Web-App,
+    // Proxy des Hosters), damit gespeicherte Daten sofort sichtbar sind.
+    if (!headers_sent()) {
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
+        header('Expires: 0');
+    }
     // Ablauf bei jeder Anfrage nach hinten schieben (gleitendes Timeout).
     if (!empty($_SESSION['uid'])) {
         $p = session_get_cookie_params();

@@ -23,6 +23,7 @@ Schlankes Zeiterfassungs-Tool in PHP (ohne Framework) mit SQLite-Datenbank und e
 - **Verwaltung**: Benutzer anlegen / löschen / Passwort setzen / Rolle vergeben
 - **CSV-Export** (Arbeitszeit oder Aufträge), filterbar nach Benutzer und Zeitraum
 - **CSRF-Schutz** auf allen POST-Routen
+- **Home-Bildschirm-App (PWA)** für iPhone/Android: Seiten werden nie zwischengespeichert, bei fehlender Verbindung erscheint eine Offline-Seite mit automatischem Neuversuch, in der App gibt es einen „Neu laden“-Knopf und nach mehr als einer Minute im Hintergrund wird die Seite automatisch aktualisiert (nicht während einer Eingabe)
 
 ## Rollen
 

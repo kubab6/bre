@@ -1,0 +1,14 @@
+{
+    "name": "Zeiterfassung",
+    "short_name": "Zeiterfassung",
+    "lang": "de",
+    "start_url": "/dashboard.php",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#f5f6f8",
+    "theme_color": "#ffffff",
+    "icons": [
+        { "src": "/favicon/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+        { "src": "/favicon/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+    ]
+}
